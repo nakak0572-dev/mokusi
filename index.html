@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#087a43">
+<title>顔セロ大戦争</title>
+<style>
+:root {
+  --green:#087a43;
+  --dark:#07532f;
+  --light:#eaffef;
+  --gold:#ffdb55;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--green);
+  color:white;
+  font-family:system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  text-align:center;
+  min-height:100vh;
+}
+button,input,select { font:inherit; }
+button {
+  border:0;
+  border-radius:12px;
+  padding:12px 18px;
+  background:var(--gold);
+  color:#27351e;
+  font-weight:800;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+button:disabled { opacity:.4; cursor:not-allowed; }
+button.secondary { background:white; }
+button.danger { background:#ffaaaa; }
+header {
+  padding:20px 10px 12px;
+}
+h1 {
+  font-size:clamp(27px,7vw,42px);
+  margin:4px 0;
+  letter-spacing:2px;
+  text-shadow:2px 3px 0 #07532f;
+}
+.subtitle { font-size:12px; opacity:.85; }
+main {
+  width:min(100%,650px);
+  margin:auto;
+  padding:10px 12px 35px;
+}
+.panel {
+  background:rgba(0,0,0,.16);
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:18px;
+  padding:18px;
+  margin:12px 0;
+}
+.hidden { display:none !important; }
+h2 { font-size:20px; margin:4px 0 16px; }
+label { display:block; margin:12px 0 6px; font-weight:bold; }
+input,select {
+  border:0;
+  border-radius:10px;
+  padding:12px;
+  width:100%;
+  background:white;
+  color:#222;
+}
+.player-input {
+  display:grid;
+  grid-template-columns:1fr 100px;
+  gap:8px;
+  align-items:center;
+  margin:9px 0;
+}
+.camera-area {
+  background:#073b26;
+  border-radius:15px;
+  overflow:hidden;
+  padding:10px;
+}
+video {
+  width:100%;
+  max-height:300px;
+  object-fit:cover;
+  border-radius:10px;
+  background:#111;
+}
+.preview {
+  width:90px;
+  height:90px;
+  object-fit:cover;
+  border-radius:50%;
+  border:3px solid var(--gold);
+  margin:10px auto;
+  display:block;
+}
+.actions {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:12px;
+}
+#playersStatus {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:12px 0;
+}
+.player-card {
+  background:rgba(0,0,0,.18);
+  border:2px solid transparent;
+  border-radius:12px;
+  padding:8px 4px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  text-align:left;
+}
+.player-card.active { border-color:var(--gold); background:rgba(0,0,0,.3); }
+.player-card img {
+  width:43px;
+  height:43px;
+  border-radius:50%;
+  object-fit:cover;
+  background:#ddd;
+  flex-shrink:0;
+}
+.player-info { min-width:0; flex:1; }
+.player-name {
+  font-weight:bold;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:13px;
+}
+.score { font-size:12px; opacity:.9; }
+#turnMessage {
+  font-weight:bold;
+  padding:12px;
+  background:rgba(0,0,0,.2);
+  border-radius:12px;
+  margin:10px 0;
+}
+.board-wrap {
+  width:100%;
+  max-width:560px;
+  margin:12px auto;
+  padding:5px;
+  background:#064d2e;
+  border:3px solid #b8d9a8;
+  border-radius:5px;
+}
+#board {
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  grid-template-rows:repeat(10,minmax(0,1fr));
+  gap:2px;
+  width:100%;
+  aspect-ratio:1 / 1;
+}
+.cell {
+  min-width:0;
+  min-height:0;
+  padding:0;
+  border-radius:0;
+  background:#159456;
+  border:1px solid rgba(255,255,255,.15);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  position:relative;
+  overflow:hidden;
+}
+.cell:active { background:#32b778; }
+.cell.legal::after {
+  content:"";
+  width:23%;
+  height:23%;
+  background:rgba(255,255,255,.5);
+  border-radius:50%;
+  position:absolute;
+}
+.cell img {
+  width:94%;
+  height:94%;
+  object-fit:cover;
+  border-radius:50%;
+  border:1px solid white;
+  z-index:1;
+  pointer-events:none;
+}
+.cell .number {
+  position:absolute;
+  z-index:2;
+  bottom:0;
+  right:1px;
+  font-size:8px;
+  color:white;
+  text-shadow:0 1px 3px black;
+  pointer-events:none;
+}
+.rules {
+  text-align:left;
+  font-size:13px;
+  line-height:1.8;
+  opacity:.9;
+}
+footer { font-size:11px; opacity:.7; padding:15px; }
+#message { white-space:pre-line; font-size:14px; margin:10px; }
+@media(max-width:390px) {
+  main { padding:6px 7px 25px; }
+  .board-wrap { padding:3px; }
+  #board { gap:1px; }
+  .player-card { gap:4px; padding:5px 2px; }
+  .player-card img { width:34px;height:34px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📸 顔セロ大戦争</h1>
+  <div class="subtitle">みんなの顔が駒になる！10×10マルチプレイオセロ</div>
+</header>
+
+<main>
+
+<!-- 設定画面 -->
+<section id="setup" class="panel">
+  <h2>⚔️ 対戦準備</h2>
+
+  <label for="playerCount">プレイ人数</label>
+  <select id="playerCount">
+    <option value="2">2人対戦</option>
+    <option value="3">3人対戦</option>
+    <option value="4">4人対戦</option>
+    <option value="5">5人対戦</option>
+    <option value="6">6人対戦</option>
+  </select>
+
+  <div id="nameInputs"></div>
+
+  <div class="rules">
+    ・各プレイヤーは顔写真を1枚撮影します。<br>
+    ・全員の撮影が終わるとゲーム開始！<br>
+    ・自分の駒で相手の駒を挟むと反転します。<br>
+    ・最後に最も多く駒を持っている人が勝利！
+  </div>
+  <div class="actions">
+    <button id="prepareBtn">📷 写真撮影へ進む</button>
+  </div>
+</section>
+
+<!-- 撮影画面 -->
+<section id="cameraScreen" class="panel hidden">
+  <h2>📸 プレイヤー撮影</h2>
+  <p id="cameraPlayer"></p>
+
+  <div class="camera-area">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" class="hidden"></canvas>
+    <img id="photoPreview" class="preview hidden" alt="撮影した写真">
+    <p id="cameraHint">カメラを起動してください</p>
+  </div>
+
+  <div class="actions">
+    <button id="startCameraBtn">カメラ起動</button>
+    <button id="captureBtn" disabled>📸 撮影</button>
+    <button id="retakeBtn" class="secondary hidden">撮り直す</button>
+  </div>
+
+  <label for="photoFile">または写真を選択</label>
+  <input type="file" id="photoFile" accept="image/*" capture="user">
+
+  <div class="actions">
+    <button id="nextPhotoBtn" disabled>次のプレイヤーへ</button>
+    <button id="backSetupBtn" class="secondary">戻る</button>
+  </div>
+  <div id="message"></div>
+</section>
+
+<!-- ゲーム画面 -->
+<section id="gameScreen" class="hidden">
+
+  <div id="playersStatus"></div>
+
+  <div id="turnMessage">ゲーム開始！</div>
+
+  <div class="board-wrap">
+    <div id="board" aria-label="10×10のオセロ盤"></div>
+  </div>
+
+  <div class="actions">
+    <button id="passBtn" class="secondary">パスする</button>
+    <button id="restartBtn" class="danger">最初から遊ぶ</button>
+  </div>
+
+  <div class="panel">
+    <h2>🏆 対戦ルール</h2>
+    <div class="rules">
+      1. 自分の番に空いているマスをタップします。<br>
+      2. 相手の駒を自分の駒で挟める場所に置けます。<br>
+      3. 挟まれた駒は自分の色（顔写真）に変わります。<br>
+      4. 置ける場所がない場合はパスします。<br>
+      5. 全員が置けなくなるとゲーム終了です。<br>
+      6. 最も多く駒を持っているプレイヤーが勝利！
+    </div>
+  </div>
+</section>
+
+<!-- 結果画面 -->
+<section id="resultScreen" class="panel hidden">
+  <h2>🏆 ゲーム終了！</h2>
+  <div id="resultContent"></div>
+  <div class="actions">
+    <button id="againBtn">もう一度遊ぶ</button>
+    <button id="settingsBtn" class="secondary">設定に戻る</button>
+  </div>
+</section>
+
+</main>
+<footer>顔セロ大戦争 © 2026 | AI不使用・外部API不使用</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const SIZE = 10;
+const MAX_PLAYERS = 6;
+
+let players = [];
+let board = [];
+let current = 0;
+let photoIndex = 0;
+let stream = null;
+let gameOver = false;
+let consecutivePasses = 0;
+
+const directions = [
+  [-1,-1],[-1,0],[-1,1],
+  [0,-1],         [0,1],
+  [1,-1],[1,0],[1,1]
+];
+
+const placeholder = (index) => {
+  const colors = ["#e95b5b","#438be5","#f2a52e",
+                  "#a26de0","#21a98a","#df72a9"];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+    <rect width="120" height="120" fill="${colors[index]}"/>
+    <circle cx="60" cy="45" r="24" fill="#fff"/>
+    <path d="M15 120 Q20 65 60 75 Q100 65 105 120" fill="#fff"/>
+  </svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+};
+
+function showScreen(id) {
+  ["setup","cameraScreen","gameScreen","resultScreen"]
+    .forEach(s => $(s).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+  $("video").srcObject = null;
+  $("captureBtn").disabled = true;
+}
+
+function buildNameInputs() {
+  const count = Number($("playerCount").value);
+  const old = [...document.querySelectorAll(".player-name-input")]
+    .map(input => input.value);
+
+  $("nameInputs").innerHTML = "";
+
+  for (let i = 0; i < count; i++) {
+    const row = document.createElement("div");
+    row.className = "player-input";
+
+    const input = document.createElement("input");
+    input.className = "player-name-input";
+    input.maxLength = 12;
+    input.placeholder = `プレイヤー${i+1}の名前`;
+    input.value = old[i] || `プレイヤー${i+1}`;
+
+    const badge = document.createElement("div");
+    badge.textContent = `👤 ${i+1}P`;
+
+    row.append(input,badge);
+    $("nameInputs").appendChild(row);
+  }
+}
+
+$("playerCount").addEventListener("change", buildNameInputs);
+buildNameInputs();
+
+$("prepareBtn").addEventListener("click", () => {
+  const names = [...document.querySelectorAll(".player-name-input")];
+  players = names.map((input,i) => ({
+    name: input.value.trim() || `プレイヤー${i+1}`,
+    photo: placeholder(i),
+    color: i
+  }));
+
+  photoIndex = 0;
+  showScreen("cameraScreen");
+  showPhotoPlayer();
+});
+
+function showPhotoPlayer() {
+  stopCamera();
+  const p = players[photoIndex];
+
+  $("cameraPlayer").textContent =
+    `${photoIndex+1}人目：${p.name} さん`;
+
+  $("photoPreview").classList.add("hidden");
+  $("video").classList.remove("hidden");
+  $("cameraHint").textContent = "カメラを起動してください";
+  $("startCameraBtn").disabled = false;
+  $("captureBtn").disabled = true;
+  $("retakeBtn").classList.add("hidden");
+  $("nextPhotoBtn").disabled = false;
+  $("nextPhotoBtn").textContent =
+    photoIndex === players.length-1 ? "対戦スタート！" : "次のプレイヤーへ";
+  $("photoFile").value = "";
+  $("message").textContent = "撮影しない場合は初期アイコンのまま進められます。";
+}
+
+$("startCameraBtn").addEventListener("click", async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("message").textContent =
+      "カメラを利用できません。HTTPSで開くか、写真を選択してください。";
+    return;
+  }
+
+  try {
+    stopCamera();
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+    $("video").srcObject = stream;
+    $("video").classList.remove("hidden");
+    $("photoPreview").classList.add("hidden");
+    $("captureBtn").disabled = false;
+    $("cameraHint").textContent = "顔を画面に合わせて撮影してください";
+    $("message").textContent = "";
+  } catch (error) {
+    $("message").textContent =
+      "カメラを利用できません。ブラウザのカメラ許可を確認するか、写真を選択してください。";
+  }
+});
+
+function displayPhoto(dataURL) {
+  players[photoIndex].photo = dataURL;
+  $("photoPreview").src = dataURL;
+  $("photoPreview").classList.remove("hidden");
+  $("video").classList.add("hidden");
+  $("retakeBtn").classList.remove("hidden");
+  $("nextPhotoBtn").disabled = false;
+  $("cameraHint").textContent = "写真を登録しました！";
+  $("message").textContent = "この写真を駒として使用します。";
+  stopCamera();
+}
+
+$("captureBtn").addEventListener("click", () => {
+  const video = $("video");
+  if (!video.videoWidth) return;
+
+  const canvas = $("canvas");
+  const max = 700;
+  const scale = Math.min(1,max/video.videoWidth);
+
+  canvas.width = Math.round(video.videoWidth*scale);
+  canvas.height = Math.round(video.videoHeight*scale);
+
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width,0);
+  ctx.scale(-1,1);
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+
+  displayPhoto(canvas.toDataURL("image/jpeg",0.85));
+});
+
+$("photoFile").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    $("message").textContent = "画像ファイルを選択してください。";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = $("canvas");
+      const scale = Math.min(1,700/img.width);
+      canvas.width = img.width*scale;
+      canvas.height = img.height*scale;
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      displayPhoto(canvas.toDataURL("image/jpeg",0.85));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+$("retakeBtn").addEventListener("click", () => {
+  players[photoIndex].photo = placeholder(photoIndex);
+  showPhotoPlayer();
+});
+
+$("backSetupBtn").addEventListener("click", () => {
+  stopCamera();
+  showScreen("setup");
+});
+
+$("nextPhotoBtn").addEventListener("click", () => {
+  stopCamera();
+  if (photoIndex < players.length-1) {
+    photoIndex++;
+    showPhotoPlayer();
+  } else {
+    startGame();
+  }
+});
+
+// 盤面初期化
+function createInitialBoard() {
+  board = Array.from({length:SIZE}, () => Array(SIZE).fill(-1));
+
+  if (players.length === 2) {
+    // 2人の場合は通常のオセロ初期配置
+    board[4][4] = 0;
+    board[5][5] = 0;
+    board[4][5] = 1;
+    board[5][4] = 1;
+    return;
+  }
+
+  // 3〜6人の場合：
+  // 各プレイヤーに必ず2個ずつ配置。
+  // 「自分・次のプレイヤー・空き」の3マスを
+  // 2回ずつ作ることで、全員に初手の候補を用意する。
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < players.length; i++) {
+      const row = 3 + round * 2 + Math.floor(i / 3);
+      const col = 1 + (i % 3) * 3;
+      board[row][col] = i;
+      board[row][col+1] = (i+1) % players.length;
+    }
+  }
+}
+
+function startGame() {
+  stopCamera();
+  createInitialBoard();
+  current = 0;
+  gameOver = false;
+  consecutivePasses = 0;
+  showScreen("gameScreen");
+  renderAll();
+  normalizeTurn();
+}
+
+// その方向で挟める駒の一覧を返す
+function getFlips(row,col,player) {
+  if (row<0 || row>=SIZE || col<0 || col>=SIZE) return [];
+  if (board[row][col] !== -1) return [];
+
+  let all = [];
+
+  for (const [dr,dc] of directions) {
+    let r = row+dr;
+    let c = col+dc;
+    let line = [];
+
+    while (
+      r>=0 && r<SIZE &&
+      c>=0 && c<SIZE &&
+      board[r][c] !== -1 &&
+      board[r][c] !== player
+    ) {
+      line.push([r,c]);
+      r += dr;
+      c += dc;
+    }
+
+    if (
+      line.length>0 &&
+      r>=0 && r<SIZE &&
+      c>=0 && c<SIZE &&
+      board[r][c]===player
+    ) {
+      all = all.concat(line);
+    }
+  }
+  return all;
+}
+
+function getLegalMoves(player) {
+  const moves = [];
+  for (let r=0;r<SIZE;r++) {
+    for (let c=0;c<SIZE;c++) {
+      const flips = getFlips(r,c,player);
+      if (flips.length) moves.push({r,c,flips});
+    }
+  }
+  return moves;
+}
+
+function countPieces() {
+  const counts = players.map(() => 0);
+  for (const row of board) {
+    for (const cell of row) {
+      if (cell>=0) counts[cell]++;
+    }
+  }
+  return counts;
+}
+
+function renderPlayers() {
+  const counts = countPieces();
+  $("playersStatus").innerHTML = "";
+
+  players.forEach((p,i) => {
+    const card = document.createElement("div");
+    card.className = "player-card" + (i===current && !gameOver ? " active" : "");
+
+    const img = document.createElement("img");
+    img.src = p.photo;
+    img.alt = p.name;
+
+    const info = document.createElement("div");
+    info.className = "player-info";
+
+    const name = document.createElement("div");
+    name.className = "player-name";
+    name.textContent = `${i+1}P ${p.name}`;
+
+    const score = document.createElement("div");
+    score.className = "score";
+    score.textContent = `${counts[i]} 個`;
+
+    info.append(name,score);
+    card.append(img,info);
+    $("playersStatus").appendChild(card);
+  });
+}
+
+function renderBoard() {
+  const boardElement = $("board");
+  boardElement.innerHTML = "";
+
+  const legal = gameOver ? [] : getLegalMoves(current);
+  const legalSet = new Set(legal.map(m => `${m.r},${m.c}`));
+
+  for (let r=0;r<SIZE;r++) {
+    for (let c=0;c<SIZE;c++) {
+      const cell = document.createElement("button");
+      cell.className = "cell";
+      cell.type = "button";
+      cell.setAttribute("aria-label",`${r+1}行${c+1}列`);
+
+      if (legalSet.has(`${r},${c}`)) cell.classList.add("legal");
+
+      const owner = board[r][c];
+
+      if (owner !== -1) {
+        const img = document.createElement("img");
+        img.src = players[owner].photo;
+        img.alt = players[owner].name;
+        cell.appendChild(img);
+
+        const number = document.createElement("span");
+        number.className = "number";
+        number.textContent = `${owner+1}P`;
+        cell.appendChild(number);
+      }
+
+      cell.addEventListener("click", () => playMove(r,c));
+      boardElement.appendChild(cell);
+    }
+  }
+}
+
+function renderAll() {
+  renderPlayers();
+  renderBoard();
+}
+
+function playMove(r,c) {
+  if (gameOver) return;
+
+  const flips = getFlips(r,c,current);
+  if (!flips.length) {
+    $("turnMessage").textContent = "⚠️ そこには置けません！";
+    return;
+  }
+
+  board[r][c] = current;
+  flips.forEach(([fr,fc]) => board[fr][fc] = current);
+
+  consecutivePasses = 0;
+  current = (current+1) % players.length;
+  normalizeTurn();
+}
+
+function normalizeTurn() {
+  if (gameOver) return;
+
+  let checked = 0;
+
+  while (checked < players.length && getLegalMoves(current).length === 0) {
+    $("turnMessage").textContent =
+      `⏭ ${players[current].name} さんは置ける場所がありません。パス！`;
+
+    current = (current+1) % players.length;
+    checked++;
+  }
+
+  if (checked === players.length) {
+    endGame();
+    return;
+  }
+
+  renderAll();
+  $("turnMessage").textContent =
+    `🎯 ${players[current].name} さんの番です！`;
+}
+
+function passTurn() {
+  if (gameOver) return;
+
+  if (getLegalMoves(current).length > 0) {
+    $("turnMessage").textContent = "⚠️ 置ける場所があります。パスできません！";
+    return;
+  }
+
+  consecutivePasses++;
+  current = (current+1) % players.length;
+  normalizeTurn();
+}
+
+function endGame() {
+  gameOver = true;
+  renderAll();
+
+  const counts = countPieces();
+  const max = Math.max(...counts);
+  const winners = players.filter((p,i) => counts[i]===max);
+
+  $("turnMessage").textContent = "🏁 ゲーム終了！";
+  $("resultContent").innerHTML = "";
+
+  const heading = document.createElement("h2");
+  heading.textContent = winners.length===1
+    ? `🏆 優勝：${winners[0].name} さん！`
+    : "🏆 同点優勝！";
+  $("resultContent").appendChild(heading);
+
+  const list = document.createElement("div");
+  list.style.textAlign = "left";
+
+  const ranking = players.map((p,i)=>({p,count:counts[i],i}))
+    .sort((a,b)=>b.count-a.count);
+
+  ranking.forEach(item => {
+    const row = document.createElement("div");
+    row.style.padding = "8px";
+    row.style.borderBottom = "1px solid rgba(255,255,255,.2)";
+    row.textContent =
+      `${item.i+1}P ${item.p.name}：${item.count} 個` +
+      (item.count===max ? " 🏆" : "");
+    list.appendChild(row);
+  });
+
+  $("resultContent").appendChild(list);
+  showScreen("resultScreen");
+}
+
+$("passBtn").addEventListener("click",passTurn);
+
+$("restartBtn").addEventListener("click",() => {
+  if (confirm("ゲームを最初からやり直しますか？")) {
+    startGame();
+  }
+});
+
+$("againBtn").addEventListener("click",startGame);
+
+$("settingsBtn").addEventListener("click",() => {
+  stopCamera();
+  showScreen("setup");
+});
+
+window.addEventListener("pagehide",stopCamera);
+</script>
+</body>
+</html>
